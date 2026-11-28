@@ -1,17 +1,11 @@
 @extends('layouts.tri')
 
 @push('social-meta')
-    <meta property="og:description" content="{{ $page->getExcerpt(400) }}">
-
-    @if($page->book->cover)
-        <meta property="og:image" content="{{ $page->book->getBookCover() }}">
-    @else
-        <meta property="og:image" content="{{ url('/uploads/images/gallery/2021-09/be-logo.png') }}">
-    @endif
+    <meta property="og:description" content="{{ Str::limit($page->text, 100, '...') }}">
 @endpush
 
 @section('body')
-    
+
     <div class="mb-m print-hidden">
         @include('entities.breadcrumbs', ['crumbs' => [
             $page->book,
@@ -28,8 +22,6 @@
     </main>
 
     @include('entities.sibling-navigation', ['next' => $next, 'previous' => $previous])
-
-        {!! $shareComponent !!}
 
     @if ($commentsEnabled)
         @if(($previous || $next))

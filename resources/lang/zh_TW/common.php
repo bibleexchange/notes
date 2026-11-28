@@ -20,7 +20,7 @@ return [
     'role' => '角色',
     'cover_image' => '封面圖片',
     'cover_image_description' => '此圖片大小應約為 440x250px。',
-    
+
     // Actions
     'actions' => '動作',
     'view' => '檢視',
@@ -39,12 +39,14 @@ return [
     'reset' => '重設',
     'remove' => '移除',
     'add' => '新增',
-    'configure' => 'Configure',
+    'configure' => '配置',
     'fullscreen' => '全螢幕',
     'favourite' => '最愛',
     'unfavourite' => '取消最愛',
     'next' => '下一頁',
     'previous' => '上一頁',
+    'filter_active' => '使用中的過濾器',
+    'filter_clear' => '清理過濾',
 
     // Sort Options
     'sort_options' => '排序選項',
@@ -69,6 +71,11 @@ return [
     'list_view' => '列表檢視',
     'default' => '預設',
     'breadcrumb' => '頁面路徑',
+    'status' => '狀態',
+    'status_active' => '啟用中',
+    'status_inactive' => '未啟用',
+    'never' => '永不',
+    'none' => '無',
 
     // Header
     'header_menu_expand' => '展開選單',

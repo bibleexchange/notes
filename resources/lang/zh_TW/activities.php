@@ -20,7 +20,7 @@ return [
     'chapter_create'              => '已建立章節',
     'chapter_create_notification' => '章節已建立成功',
     'chapter_update'              => '已更新章節',
-    'chapter_update_notification' => '章節已建立成功',
+    'chapter_update_notification' => '章節已更新成功',
     'chapter_delete'              => '已刪除章節',
     'chapter_delete_notification' => '章節已刪除成功',
     'chapter_move'                => '已移動章節',
@@ -48,8 +48,20 @@ return [
     'favourite_remove_notification' => '":name" 已從你的最愛移除',
 
     // MFA
-    'mfa_setup_method_notification' => 'Multi-factor method successfully configured',
-    'mfa_remove_method_notification' => 'Multi-factor method successfully removed',
+    'mfa_setup_method_notification' => '多重身份驗證已設定成功',
+    'mfa_remove_method_notification' => '多重身份驗證已移除成功',
+
+    // Webhooks
+    'webhook_create' => '建立 Webhook',
+    'webhook_create_notification' => 'Webhook 已建立成功',
+    'webhook_update' => 'Webhook 已更新',
+    'webhook_update_notification' => 'Webhook 已更新成功',
+    'webhook_delete' => 'webhook 已刪除',
+    'webhook_delete_notification' => 'Webhook 已刪除成功',
+
+    // Users
+    'user_update_notification' => '使用者已成功更新。',
+    'user_delete_notification' => '使用者移除成功',
 
     // Other
     'commented_on'                => '評論',

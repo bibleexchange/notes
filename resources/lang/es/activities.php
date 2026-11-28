@@ -51,6 +51,18 @@ return [
     'mfa_setup_method_notification' => 'Método de Autenticación en Dos Pasos configurado correctamente',
     'mfa_remove_method_notification' => 'Método de Autenticación en Dos Pasos eliminado correctamente',
 
+    // Webhooks
+    'webhook_create' => 'webhook creado',
+    'webhook_create_notification' => 'Webhook creado correctamente',
+    'webhook_update' => 'webhook actualizado',
+    'webhook_update_notification' => 'Webhook actualizado correctamente',
+    'webhook_delete' => 'webhook eliminado',
+    'webhook_delete_notification' => 'Webhook eliminado correctamente',
+
+    // Users
+    'user_update_notification' => 'Usuario actualizado correctamente',
+    'user_delete_notification' => 'Usuario eliminado correctamente',
+
     // Other
     'commented_on'                => 'comentada el',
     'permissions_update'          => 'permisos actualizados',

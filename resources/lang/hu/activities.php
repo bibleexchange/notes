@@ -36,7 +36,7 @@ return [
     'book_sort_notification'      => 'Könyv sikeresen újrarendezve',
 
     // Bookshelves
-    'bookshelf_create'            => 'létrehozta a könyvespolcot:',
+    'bookshelf_create'            => 'created bookshelf',
     'bookshelf_create_notification'    => 'Könyvespolc sikeresen létrehozva',
     'bookshelf_update'                 => 'frissítette a könyvespolcot:',
     'bookshelf_update_notification'    => 'Könyvespolc sikeresen frissítve',
@@ -50,6 +50,18 @@ return [
     // MFA
     'mfa_setup_method_notification' => 'Multi-factor method successfully configured',
     'mfa_remove_method_notification' => 'Multi-factor method successfully removed',
+
+    // Webhooks
+    'webhook_create' => 'created webhook',
+    'webhook_create_notification' => 'Webhook sikeresen létrehozva',
+    'webhook_update' => 'updated webhook',
+    'webhook_update_notification' => 'Webhook sikeresen frissítve',
+    'webhook_delete' => 'deleted webhook',
+    'webhook_delete_notification' => 'Webhook successfully deleted',
+
+    // Users
+    'user_update_notification' => 'Felhasználó sikeresen frissítve',
+    'user_delete_notification' => 'Felhasználó sikeresen eltávolítva',
 
     // Other
     'commented_on'                => 'megjegyzést fűzött hozzá:',
