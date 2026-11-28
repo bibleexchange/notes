@@ -65,6 +65,11 @@ The script:
 
 Set `PHP=/path/to/php` if the default CLI `php` isn't the version the site runs on.
 
+## Server history (2026-11-28)
+- `~/notes` was put under git, tracking `bibleexchange/notes` `main`. The pre-git backup is `~/notes-pre-git-2026-11-28.tar.gz`, and `core.fileMode=false` is set.
+- The old home-directory monorepo (`~/.git`, remote `sgrjr/deliverance-center`, last commit 2022-10-16, which also tracked `notes/`) was retired by renaming it to `~/.git-monorepo-retired-2026-11-28`. To undo, rename it back.
+- The other sites on this account (rupkeep, derocher.me, dogwoodchurch.us, and others, plus the `~/public_html` repo `bibleexchange/public_html`) are abandoned. Their code is preserved in the 2026-11-03 backup only. They're out of scope.
+
 ## Rules
 - **No hand edits on the server.** Every change goes through GitHub.
 - Changes to `~/public_html` (`.htaccess`, `index.php`) are outside git. Record them in this file when you make them.
