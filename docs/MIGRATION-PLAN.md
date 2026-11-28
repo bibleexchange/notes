@@ -96,6 +96,7 @@ complete and consistent, and **no sync machinery is needed**.
 ### Phase 0 — Make the reference trustworthy (in progress)
 - [x] Capture production code into this repo; GitHub back in sync.
 - [ ] Get a local instance running from the production DB dump (`composer install`, import `dbi_notes.sql`), for reference and for rehearsing the export.
+- [ ] Restore the deploy pipeline local → GitHub → old server (`docs/DEPLOY.md`).
 - [ ] Rotate the DB password that was in production's `.env.example`.
 
 ### Phase 1 — Inventory and decide
@@ -225,5 +226,5 @@ The window between freeze and DNS switch is the only time nobody can log in. Kee
 ## 8. Non-goals
 - Deploying this repo anywhere new, or adding features to it.
 - Upgrading the old BookStack install.
-- Code changes on the old server. Freeze-time changes are limited to admin settings and `.htaccess`.
+- Large code changes on the old server. Changes there are small, migration-serving, and go through the pipeline in `DEPLOY.md`.
 - Preserving the BookStack content itself. It has been superseded by deliverance.me.
