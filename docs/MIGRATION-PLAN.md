@@ -97,10 +97,12 @@ user migration is complete. Logins don't break at any point.
 - [ ] Map every live bible.exchange URL and feature to one of: *move to deliverance.me*, *rebuild on new bible.exchange*, *drop*.
 - [ ] Map old BookStack books/pages to their replacements in deliverance.me, to drive redirects and preserve attribution.
 - [ ] Classify the 553 users: real/active, dormant, spam/test, system. Decide whether dormant and spam accounts migrate.
-- [ ] Decide the identity owner (see §6.1).
+- [x] Decide the identity owner: bible.exchange (see §6.1).
 
 ### Phase 2 — Build the new bible.exchange skeleton (new server)
-- [ ] Identity and user management, with a `legacy_user_id` column mapped to old BookStack ids.
+- [ ] Identity provider (OAuth2/OIDC server) and user management, with the legacy columns from §6.2.
+- [ ] External-account linking (YouTube, Facebook, …) on the identity.
+- [ ] Legacy user seed + delta sync from the old site's export endpoint (§6.2, steps 1–3).
 - [ ] Proxy API in front of the deliverance.me content API, with caching.
 - [ ] Minimal public UI for reading and discovery.
 - [ ] Not yet on the bible.exchange domain; use a staging hostname.
@@ -110,13 +112,14 @@ user migration is complete. Logins don't break at any point.
 - [ ] Old URLs (`/books/{book}/page/{page}`, `/shelves/...`, `/uploads/...`) get 301s to their new homes, from the mapping in Phase 1.
 
 ### Phase 4 — User migration arc (see §6)
-- [ ] Old site gets a migration banner and an account hand-off path.
-- [ ] Users move over: by logging in on the new site (lazy migration) or by clicking through from the old site.
-- [ ] Track migration progress per user.
+- [ ] Old site: signed user-export endpoint, flipped-user cron and redirects, migration banner, hand-off token (§6.2, steps 1, 5, 6).
+- [ ] Users flip to `native` by signing in on the new site or by clicking through from the old site.
+- [ ] Track migration progress per user (`authority`, `migrated_at`).
+- [ ] deliverance.me switches its login to bible.exchange OIDC; existing accounts are linked by verified email.
 
 ### Phase 5 — Cutover
 - [ ] DNS for bible.exchange points to the new server. The old instance stays reachable on a legacy hostname for stragglers, read-only.
-- [ ] Remaining users are bulk-imported, or invited to set a new password.
+- [ ] Final delta sync. Remaining `legacy` users are bulk-flipped to `native`; their synced passwords keep working.
 
 ### Phase 6 — Retire
 - [ ] Old BookStack made read-only, then decommissioned.
@@ -127,47 +130,99 @@ user migration is complete. Logins don't break at any point.
 
 The goal: **no user is ever locked out, and no user has to re-register.**
 
-### 6.1 Decision needed: who owns identity?
+### 6.1 Decision: bible.exchange owns identity (decided 2026-11-28)
 
-The vision has bible.exchange owning user management, but people who author content in
-deliverance.me need accounts too. Options:
+The new bible.exchange is the **identity provider** for the whole ecosystem.
 
-1. **bible.exchange is the identity provider** (OAuth2/OIDC). deliverance.me and
-   third-party clients sign in through it. This fits "bible.exchange is the hub" best.
-2. **deliverance.me is the identity provider**, and bible.exchange delegates to it.
-   Simpler while deliverance.me is the more mature app, but it puts consumer identity
-   inside the content system.
-3. **Separate accounts** for authors (deliverance.me) and members (bible.exchange). Simplest, but duplicates people.
+- deliverance.me (authoring) and third-party clients sign in **through** bible.exchange,
+  using OAuth2/OIDC with bible.exchange as the authorization server.
+- Users **link external accounts** (YouTube, Facebook and others) to their bible.exchange
+  identity. Those integrations (stored provider tokens, scopes, refresh) belong to the
+  identity, which is why identity has to live at the hub and not in the content system.
+- deliverance.me keeps only a local *profile* keyed to the bible.exchange subject id, not
+  its own passwords. Existing deliverance.me accounts are linked to bible.exchange
+  identities by verified email when the switch happens.
 
-Leaning: **(1)**. Whatever we pick has to be settled before Phase 2, because it decides
-where migrated users land.
+### 6.2 Mechanism: seed + delta sync + per-user authority flip
 
-### 6.2 Recommended mechanism: lazy migration with a hand-off, then bulk import
+Facts that make a non-breaking migration possible: hashes are standard bcrypt (Laravel's
+default hasher verifies `$2y$10$` directly), there's no social login and no MFA to carry,
+and the user count is small (~550).
 
-Facts that make this tractable: hashes are standard bcrypt, there's no social login and
-no MFA, and the user count is small (~550).
+The idea: **copy every identity to the new server early, keep the copies current, and
+switch each user's "source of truth" from old to new the first time they sign in on the
+new site.** At no point does a user have a password that only works on one side.
 
-1. **Lazy migration on first login (primary path).**
-   The new site accepts an email and password it doesn't recognise, verifies them
-   against the old system, then creates the local user, **copying the bcrypt hash**
-   (no reset needed). It records `legacy_user_id` and `migrated_at`.
-   - Verify via a **small authenticated endpoint added to the old BookStack** (this repo),
-     *not* via remote MySQL access to the shared host. That keeps the old DB private and
-     auth logic in one place. The endpoint is rate-limited, server-to-server only, and
-     signed with a shared secret.
-2. **Hand-off from the old site (secondary path).**
-   A logged-in user on the old bible.exchange sees a banner: "bible.exchange is moving —
-   continue to the new site". Clicking it issues a short-lived, signed, single-use token.
-   The new site redeems it and creates or links the account without asking for a password.
-3. **Freeze writes per migrated user.**
-   Once a user has migrated, the old site redirects them to the new one, so their
-   profile and password can't diverge between the two systems.
-4. **Bulk import at cutover (tail).**
-   Remaining unmigrated real users get imported with their hashes, so they can still log
-   in. Anyone who can't is covered by password reset. Email deliverability (SPF/DKIM
-   for the new sender) must be confirmed first.
-5. **Old DB stays authoritative until cutover.** Nothing about the old site's logins
-   changes until the very end.
+**Data the new identity store needs per legacy user**
+
+| new column | from old `users` | notes |
+|---|---|---|
+| `legacy_user_id` | `id` | unique; also drives content-reference mapping (§6.3) |
+| `email` | `email` | unique; collision rule below |
+| `name`, `slug` | `name`, `slug` | keep slugs so `/user/{slug}` redirects are trivial |
+| `password` | `password` | bcrypt copied verbatim; rehash on first new-site login |
+| `email_verified_at` | `email_confirmed` | confirmed → `created_at`; unconfirmed → null |
+| `legacy_roles` | `role_user` → `roles` | stored for the explicit role mapping, not applied 1:1 |
+| `authority` | — | `legacy` or `native` (the flip) |
+| `legacy_synced_at` | `updated_at` | high-water mark for delta sync |
+
+Skip the BookStack `public` guest user (`system_name = 'public'`) and anything classified
+as spam in Phase 1.
+
+**The scaffold, in order**
+
+1. **Export endpoint on the old site (this repo).**
+   This is one route plus a controller, e.g. `GET /migration/users?since=<timestamp>`.
+   It returns the columns above for users with `updated_at > since`, plus a list of ids
+   deleted since then (from `activities` of type `user_delete`).
+   - Server-to-server only: HMAC-signed requests with a shared secret, IP allow-list, HTTPS.
+   - Read-only. This avoids opening remote MySQL on the shared host.
+   - Password changes and new registrations already bump `updated_at`, so they show up in the delta.
+2. **Seed.** The new site pulls `since=0` once and creates every identity with
+   `authority = legacy`. From this moment, **every legacy user can already log in on the new
+   site with their existing password.**
+3. **Delta sync.** The new site pulls deltas on a schedule (e.g. every 5–15 min). For users
+   still `authority = legacy`, the old row wins: email, name and password are overwritten,
+   and deletions are applied. For users who are `native`, deltas are ignored.
+4. **Authority flip.** The first time a legacy user signs in on the new site, mark
+   them `native` and rehash if needed. From then on, the new site is the only source of truth
+   for that user.
+5. **Tell the old site who has flipped.** The new site exposes a signed
+   `GET /migration/flipped?since=` list. The old site pulls it via cron (cPanel cron is
+   available) into a small local table. For a flipped user, the old site:
+   - redirects their login, password reset and profile edit to the new site, and
+   - optionally keeps serving them read-only pages via a hand-off link.
+   This is what stops the two copies of an account from diverging.
+6. **Hand-off link (convenience).** The old site's banner, "bible.exchange is moving —
+   continue to the new site", issues a short-lived, signed, single-use token. The new site
+   redeems it, flips the user, and signs them in without a password prompt.
+7. **Cutover.** Point DNS at the new server and run a final delta. Every remaining
+   `legacy` user is simply flipped to `native` in bulk. Their password still works because
+   it was synced all along. The export endpoint and the old site are then retired.
+
+**Why this doesn't break logins**
+- Before the seed: nothing changes.
+- Between the seed and a user's flip: the password works on both sites, and the old site wins on conflicts.
+- After the flip: the old site defers to the new one for that user.
+- At cutover: no reset emails are needed, except for users whose email bounced or collided.
+
+**Edge cases and rules**
+- *Email collision with an existing deliverance.me account:* don't auto-merge. Create the
+  bible.exchange identity, then link the deliverance.me profile only after the user proves
+  control of both (logs in to both, or verifies by email).
+- *Unconfirmed emails:* import them, but require verification before external-account
+  linking or authoring rights.
+- *Password changed on the old site after the flip:* this can't happen, because step 5
+  redirects that user's password changes to the new site.
+- *Sync lag:* a password changed on the old site works on the new site after the next
+  delta. Lagging by the sync interval is acceptable, and a "sync now" call can be made
+  during login on a failed attempt for a `legacy` user.
+- *Remember-me cookies* don't carry over. Users sign in once on the new site.
+- *Admin accounts:* migrate them last and by hand, with fresh credentials and 2FA on the
+  new site.
+
+The old database stays authoritative for every un-flipped user until cutover. Nothing
+about how the old site's logins work changes, apart from the redirect for flipped users.
 
 ### 6.3 Preserving the relationship to content
 - Carry each user's authored and owned items over as **references**: their old ids and slugs mapped to new deliverance.me content ids, using the Phase 1 mapping. That covers `pages`/`books`/`chapters` `created_by`/`owned_by`, `page_revisions`, `comments`, `favourites`, `activities` and `views`.
@@ -185,7 +240,8 @@ no MFA, and the user count is small (~550).
 - Phase 0 items above.
 - Choose the new server/host and the deployment pipeline.
 - Define and version the deliverance.me content API that the proxy will consume.
-- Decide the identity owner (§6.1).
+- Choose the OAuth2/OIDC server implementation for the new bible.exchange (e.g. Laravel Passport, or a dedicated IdP).
+- Confirm the old host allows outbound HTTPS from cron and inbound signed requests (needed for §6.2).
 - Separate the unrelated sites on the shared host from the bible.exchange cutover, so DNS changes for one don't break the others.
 
 ## 8. Non-goals
